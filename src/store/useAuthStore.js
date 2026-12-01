@@ -1,112 +1,174 @@
-import { create } from "zustand"
-import { axiosInstance } from "../utils/axios.js"
+import { create } from "zustand";
+import { axiosInstance, getErrorMessage } from "../utils/axios.js";
 import toast from "react-hot-toast";
-import { io } from "socket.io-client"
+import { io } from "socket.io-client";
+import { useChatStore } from "./useChatStore.js";
 
-const base_url = import.meta.env.VITE_BACKEND_URL;
+const base_url = import.meta.env.VITE_BACKEND_URL || window.location.origin;
 
 export const useAuthStore = create((set, get) => ({
     authUser: null,
     isSigningUp: false,
     isLoggingIn: false,
+    isDemoLoggingIn: false,
+    isLoggingOut: false,
+    isLogoutModalOpen: false,
     isUpdatingProfile: false,
     isCheckingAuth: true,
     onlineUsers: [],
     socket: null,
 
-    checkAuth: async() => {
-        // set({isCheckingAuth: true});
-        try {
-            const res = await axiosInstance.get("/api/v1/user/current-user");
-            // console.log("check Response",res.data)
-            set({authUser: res.data});
-            if(res.data) {
-                get().connectSocket();
-            }
-        } catch (error) {
-            console.log("Error in checkAuth: ", error);
-            set({authUser: null});
-        } finally {
-            set({isCheckingAuth: false});
+    openLogoutModal: () => set({ isLogoutModalOpen: true }),
+    closeLogoutModal: () => {
+        if (!get().isLoggingOut) {
+            set({ isLogoutModalOpen: false });
         }
     },
 
-    signup: async(data) => {
+    checkAuth: async () => {
+        try {
+            const res = await axiosInstance.get("/api/v2/auth/me");
+            const user = res.data?.data?.user || null;
+            set({ authUser: user });
+            if (user) {
+                get().connectSocket();
+            }
+        } catch {
+            set({ authUser: null });
+        } finally {
+            set({ isCheckingAuth: false });
+        }
+    },
+
+    signup: async (data) => {
         set({ isSigningUp: true });
         try {
-            await axiosInstance.post("/api/v1/user/signup", data);
+            const res = await axiosInstance.post("/api/v2/auth/signup", data);
+            const user = res.data?.data?.user || null;
+            set({ authUser: user });
             toast.success("Account created successfully.");
+            if (user) {
+                get().connectSocket();
+            }
+            return true;
         } catch (error) {
-            console.log("Error: ", error.response)
-            toast.error(error.response.data.message);
+            toast.error(getErrorMessage(error, "Failed to create account."));
+            return false;
         } finally {
-            set({ isSigningUp: false })
+            set({ isSigningUp: false });
         }
     },
 
-    login: async(data) => {
+    login: async (data) => {
         set({ isLoggingIn: true });
         try {
-            const res = await axiosInstance.post("/api/v1/user/login", data);
-            // console.log("Response",res.data)
-            set({ authUser: res.data });
-            toast.success("Logged in Successfully.");
-
-            if(res.data) {
+            const res = await axiosInstance.post("/api/v2/auth/login", data);
+            const user = res.data?.data?.user || null;
+            set({ authUser: user });
+            toast.success("Logged in successfully.");
+            if (user) {
                 get().connectSocket();
             }
+            return true;
         } catch (error) {
-            toast.error(error.response.data.message);
+            toast.error(getErrorMessage(error, "Failed to sign in."));
+            return false;
         } finally {
             set({ isLoggingIn: false });
         }
     },
 
-    logout: async() => {
+    demoLogin: async () => {
+        set({ isDemoLoggingIn: true });
         try {
-            await axiosInstance.post("/api/v1/user/logout");
-            set({ authUser: null });
-            toast.success("Logged out successfully.")
-
-            get().disconnectSocket();
+            const res = await axiosInstance.post("/api/v2/auth/demo");
+            const user = res.data?.data?.user || null;
+            set({ authUser: user });
+            toast.success("Signed in with Demo Account.");
+            if (user) {
+                get().connectSocket();
+            }
+            return true;
         } catch (error) {
-            toast.error(error.response.data.message);
+            toast.error(getErrorMessage(error, "Demo login is currently unavailable."));
+            return false;
+        } finally {
+            set({ isDemoLoggingIn: false });
         }
     },
 
-    updateProfile: async(data) => {
+    logout: async () => {
+        set({ isLoggingOut: true });
+        try {
+            await axiosInstance.post("/api/v2/auth/logout");
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Logout encountered an issue."));
+        } finally {
+            get().disconnectSocket();
+            useChatStore.getState().resetChatState();
+            set({
+                authUser: null,
+                onlineUsers: [],
+                isLoggingOut: false,
+                isLogoutModalOpen: false,
+            });
+            toast.success("Logged out successfully.");
+        }
+    },
+
+    updateProfile: async (data) => {
         set({ isUpdatingProfile: true });
         try {
-            const res = await axiosInstance.patch("/api/v1/user/update-profile", data);
-            set({ authUser: res.data });
-            toast.success("Profile updated successfully");
+            const res = await axiosInstance.patch("/api/v2/users/profile", data);
+            const user = res.data?.data?.user || null;
+            if (user) {
+                set({ authUser: user });
+            }
+            toast.success("Profile updated successfully.");
+            return true;
         } catch (error) {
-            console.log("error in update profile: ", error);
-            toast.error(error.response.data.message);
+            toast.error(getErrorMessage(error, "Failed to update profile."));
+            return false;
         } finally {
-            set({ isUpdatingProfile: false })
+            set({ isUpdatingProfile: false });
         }
     },
 
-    connectSocket: async () => {
+    connectSocket: () => {
         const { authUser, socket } = get();
-        if(!authUser || socket?.connected) return;
+        if (!authUser || socket?.connected) return;
 
-        // console.log("Auth User Id: ",authUser?.data?._id)
+        if (socket) {
+            socket.removeAllListeners();
+            socket.disconnect();
+        }
+
         const newSocket = io(base_url, {
-            query: {
-                userId: authUser?.data?._id,
-            },
+            withCredentials: true,
+            reconnection: true,
+            reconnectionAttempts: 10,
+            reconnectionDelay: 1000,
         });
-        newSocket.connect();
-        set({ socket: newSocket });
 
         newSocket.on("getOnlineUsers", (userIds) => {
-            set({ onlineUsers: userIds });
-        })
+            set({ onlineUsers: Array.isArray(userIds) ? userIds : [] });
+        });
+
+        newSocket.on("user:offline", ({ userId, lastSeen }) => {
+            if (userId && lastSeen) {
+                useChatStore.getState().updateUserLastSeen(userId, lastSeen);
+            }
+        });
+
+        set({ socket: newSocket });
     },
 
-    disconnectSocket: async () => {
-        if(get().socket?.connected) get().socket.disconnect();
+    disconnectSocket: () => {
+        const { socket } = get();
+        if (socket) {
+            socket.removeAllListeners();
+            socket.disconnect();
+        }
+        set({ socket: null, onlineUsers: [] });
     },
-}))
+}));

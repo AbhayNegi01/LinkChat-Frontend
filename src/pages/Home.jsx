@@ -1,23 +1,61 @@
+import { useEffect } from "react";
 import { useChatStore } from "../store/useChatStore.js";
-import { ChatContainer, NoChatSelected, Sidebar } from "../components"
+import {
+    ChatContainer,
+    ConversationInfoPanel,
+    NoChatSelected,
+    Sidebar,
+} from "../components";
 import { useAuthStore } from "../store/useAuthStore.js";
 
 const Home = () => {
-  const { selectedUser } = useChatStore()
-  const { authUser } = useAuthStore()
+    const {
+        activeConversation,
+        isInfoPanelOpen,
+        setInfoPanelOpen,
+        clearActiveConversation,
+        subscribeToChatEvents,
+        unsubscribeFromChatEvents,
+    } = useChatStore();
+    const { authUser, socket } = useAuthStore();
 
-  return authUser ? (
-    <div className="h-screen bg-base-200 mt-7">
-      <div className="flex items-center justify-center pt-20 px-4">
-        <div className="bg-base-100 rounded-lg shadow-sm w-full max-w-6xl h-[calc(100vh-8rem)]">
-          <div className="flex h-full rounded-lg overflow-hidden">
+    useEffect(() => {
+        if (!socket) return;
+        subscribeToChatEvents();
+        return () => unsubscribeFromChatEvents();
+    }, [socket, subscribeToChatEvents, unsubscribeFromChatEvents]);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key !== "Escape") return;
+            if (isInfoPanelOpen) {
+                setInfoPanelOpen(false);
+                return;
+            }
+            const tag = document.activeElement?.tagName?.toLowerCase();
+            if (tag !== "input" && tag !== "textarea" && activeConversation) {
+                clearActiveConversation();
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [
+        isInfoPanelOpen,
+        setInfoPanelOpen,
+        activeConversation,
+        clearActiveConversation,
+    ]);
+
+    if (!authUser) return null;
+
+    return (
+        <div className="h-full w-full overflow-hidden flex bg-base-100">
             <Sidebar />
-            {!selectedUser ? <NoChatSelected /> : <ChatContainer />}
-          </div>
+            {activeConversation ? <ChatContainer /> : <NoChatSelected />}
+            <ConversationInfoPanel />
         </div>
-      </div>
-    </div>
-  ) : null
-}
+    );
+};
 
-export default Home
+export default Home;

@@ -1,3 +1,14 @@
+export const curatedThemes = [
+    "light",
+    "dark",
+    "corporate",
+    "business",
+    "nord",
+    "winter",
+    "dim",
+    "night",
+];
+
 export const themes = [
     "light",
     "dark",
@@ -31,4 +42,4 @@ export const themes = [
     "dim",
     "nord",
     "sunset",
-]
+];

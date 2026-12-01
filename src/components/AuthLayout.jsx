@@ -1,20 +1,25 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
+import { LoaderCircle } from "lucide-react";
 
-export default function AuthLayout ({children, authentication = true}) {
-    const navigate = useNavigate()
-    const [loader, setLoader] = useState(true)
-    const { authUser } = useAuthStore()
+export default function AuthLayout({ children, authentication = true }) {
+    const { authUser, isCheckingAuth } = useAuthStore();
 
-    useEffect(() => {
-        if(authentication && !authUser) {
-            navigate("/login")
-        } else if(!authentication && authUser) {
-            navigate("/")
-        }
-        setLoader(false)
-    }, [authUser, navigate, authentication])
+    if (isCheckingAuth) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <LoaderCircle className="size-8 animate-spin text-primary" />
+            </div>
+        );
+    }
 
-    return loader ? <p>Loading....</p>: <>{children}</>
+    if (authentication && !authUser) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (!authentication && authUser) {
+        return <Navigate to="/" replace />;
+    }
+
+    return <>{children}</>;
 }
