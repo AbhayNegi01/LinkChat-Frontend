@@ -1,8 +1,26 @@
 import { useState } from "react";
-import { Archive, Bell, BellOff, Calendar, Image as ImageIcon, Mail, Pin, X } from "lucide-react";
+import {
+    Archive,
+    Bell,
+    BellOff,
+    Calendar,
+    Download,
+    FileText,
+    Image as ImageIcon,
+    Mail,
+    Pin,
+    X,
+} from "lucide-react";
 import { useChatStore } from "../store/useChatStore";
 import { useAuthStore } from "../store/useAuthStore";
-import { formatLastSeen } from "../utils/formatTime";
+import { formatConversationTime, formatLastSeen } from "../utils/formatTime";
+
+const formatSize = (bytes) => {
+    if (!bytes) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
 
 const ConversationInfoPanel = () => {
     const {
@@ -10,11 +28,13 @@ const ConversationInfoPanel = () => {
         isInfoPanelOpen,
         setInfoPanelOpen,
         sharedMedia,
+        sharedFiles,
         isMediaLoading,
         updateConversationPreferences,
     } = useChatStore();
     const { onlineUsers } = useAuthStore();
     const [previewUrl, setPreviewUrl] = useState(null);
+    const [assetTab, setAssetTab] = useState("photos");
 
     if (!isInfoPanelOpen || !activeConversation) return null;
 
@@ -90,7 +110,7 @@ const ConversationInfoPanel = () => {
                     {/* Conversation Settings */}
                     <div className="space-y-2 border-t border-base-200 pt-4">
                         <p className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
-                            Conversation Settings
+                            Chat Settings
                         </p>
 
                         <button
@@ -161,16 +181,33 @@ const ConversationInfoPanel = () => {
                         </button>
                     </div>
 
-                    {/* Shared Media */}
-                    <div className="space-y-2.5 border-t border-base-200 pt-4">
-                        <div className="flex items-center justify-between">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-base-content/50 flex items-center gap-1.5">
+                    {/* Shared Photos & Files */}
+                    <div className="space-y-3 border-t border-base-200 pt-4">
+                        <div className="flex items-center gap-1.5 bg-base-200/70 p-1 rounded-xl">
+                            <button
+                                type="button"
+                                onClick={() => setAssetTab("photos")}
+                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                                    assetTab === "photos"
+                                        ? "bg-base-100 shadow-xs text-base-content"
+                                        : "text-base-content/65"
+                                }`}
+                            >
                                 <ImageIcon className="size-3.5" />
-                                Shared Media
-                            </p>
-                            <span className="text-xs text-base-content/50">
-                                {sharedMedia.length}
-                            </span>
+                                Photos ({sharedMedia.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAssetTab("files")}
+                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                                    assetTab === "files"
+                                        ? "bg-base-100 shadow-xs text-base-content"
+                                        : "text-base-content/65"
+                                }`}
+                            >
+                                <FileText className="size-3.5" />
+                                Files ({sharedFiles.length})
+                            </button>
                         </div>
 
                         {isMediaLoading ? (
@@ -179,27 +216,61 @@ const ConversationInfoPanel = () => {
                                     <div key={idx} className="skeleton aspect-square rounded-lg" />
                                 ))}
                             </div>
-                        ) : sharedMedia.length === 0 ? (
+                        ) : assetTab === "photos" ? (
+                            sharedMedia.length === 0 ? (
+                                <p className="text-xs text-base-content/50 py-3 text-center bg-base-200/50 rounded-xl">
+                                    No shared photos yet
+                                </p>
+                            ) : (
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {sharedMedia.map((item) => (
+                                        <button
+                                            key={item._id}
+                                            type="button"
+                                            onClick={() => setPreviewUrl(item.image)}
+                                            className="aspect-square rounded-lg overflow-hidden border border-base-300 hover:opacity-90 transition-opacity"
+                                            aria-label="View shared photo"
+                                        >
+                                            <img
+                                                src={item.image}
+                                                alt={item.name || "Shared photo"}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            )
+                        ) : sharedFiles.length === 0 ? (
                             <p className="text-xs text-base-content/50 py-3 text-center bg-base-200/50 rounded-xl">
-                                No shared images yet
+                                No shared files yet
                             </p>
                         ) : (
-                            <div className="grid grid-cols-3 gap-1.5">
-                                {sharedMedia.map((item) => (
-                                    <button
-                                        key={item._id}
-                                        type="button"
-                                        onClick={() => setPreviewUrl(item.image)}
-                                        className="aspect-square rounded-lg overflow-hidden border border-base-300 hover:opacity-90 transition-opacity"
-                                        aria-label="View shared image"
+                            <div className="space-y-2">
+                                {sharedFiles.map((file) => (
+                                    <a
+                                        key={file._id}
+                                        href={file.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-base-300 hover:bg-base-200/60 transition-colors"
                                     >
-                                        <img
-                                            src={item.image}
-                                            alt="Shared media"
-                                            loading="lazy"
-                                            className="w-full h-full object-cover"
-                                        />
-                                    </button>
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                <FileText className="size-4" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-medium truncate">
+                                                    {file.name}
+                                                </p>
+                                                <p className="text-[11px] text-base-content/55">
+                                                    {formatSize(file.size)} ·{" "}
+                                                    {formatConversationTime(file.createdAt)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Download className="size-4 text-base-content/50 shrink-0" />
+                                    </a>
                                 ))}
                             </div>
                         )}
@@ -218,7 +289,7 @@ const ConversationInfoPanel = () => {
                         type="button"
                         onClick={() => setPreviewUrl(null)}
                         className="btn btn-circle btn-sm bg-base-100 border-none absolute top-4 right-4"
-                        aria-label="Close shared media preview"
+                        aria-label="Close shared photo preview"
                     >
                         <X className="size-4" />
                     </button>

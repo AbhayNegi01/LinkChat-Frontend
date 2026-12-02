@@ -13,6 +13,8 @@ import ConversationInfoPanel from "./ConversationInfoPanel.jsx";
 import EmojiPicker from "./EmojiPicker.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import LogoutModal from "./LogoutModal.jsx";
+import ForwardModal from "./ForwardModal.jsx";
+import MessageSearchBar from "./MessageSearchBar.jsx";
 
 export {
     Header,
@@ -30,4 +32,6 @@ export {
     EmojiPicker,
     ErrorBoundary,
     LogoutModal,
+    ForwardModal,
+    MessageSearchBar,
 };

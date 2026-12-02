@@ -3,6 +3,7 @@ import { useChatStore } from "../store/useChatStore.js";
 import {
     ChatContainer,
     ConversationInfoPanel,
+    ForwardModal,
     NoChatSelected,
     Sidebar,
 } from "../components";
@@ -54,6 +55,7 @@ const Home = () => {
             <Sidebar />
             {activeConversation ? <ChatContainer /> : <NoChatSelected />}
             <ConversationInfoPanel />
+            <ForwardModal />
         </div>
     );
 };

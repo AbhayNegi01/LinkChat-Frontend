@@ -1,4 +1,4 @@
-import { ArrowLeft, PanelRight, Pin, X } from "lucide-react";
+import { ArrowLeft, PanelRight, Pin, Search, X } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
 import { formatLastSeen } from "../utils/formatTime";
@@ -9,6 +9,8 @@ const ChatHeader = () => {
         clearActiveConversation,
         toggleInfoPanel,
         isInfoPanelOpen,
+        isSearchOpen,
+        setSearchOpen,
         updateConversationPreferences,
         typingByConversation,
         getSharedMedia,
@@ -82,6 +84,18 @@ const ChatHeader = () => {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+                <button
+                    type="button"
+                    onClick={() => setSearchOpen(!isSearchOpen)}
+                    className={`btn btn-ghost btn-sm btn-circle ${
+                        isSearchOpen ? "text-primary bg-primary/10" : "text-base-content/60"
+                    }`}
+                    aria-label="Search messages"
+                    title="Search messages"
+                >
+                    <Search className="size-4" />
+                </button>
+
                 <button
                     type="button"
                     onClick={() =>

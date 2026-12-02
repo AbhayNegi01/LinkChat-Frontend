@@ -125,7 +125,6 @@ const Login = () => {
                             {isLoggingIn ? (
                                 <>
                                     <Loader2 className="size-4 animate-spin" />
-                                    Signing in...
                                 </>
                             ) : (
                                 "Sign in"

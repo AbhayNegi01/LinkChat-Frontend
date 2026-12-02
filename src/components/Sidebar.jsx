@@ -336,20 +336,46 @@ const Sidebar = () => {
                                                 Typing...
                                             </span>
                                         ) : lastMsg ? (
-                                            <>
-                                                {isMine && (
-                                                    <span className="text-base-content/50">You:</span>
-                                                )}
-                                                {lastMsg.image && !lastMsg.text && (
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <ImageIcon className="size-3" />
-                                                        Photo
-                                                    </span>
-                                                )}
-                                                {lastMsg.text && (
-                                                    <span className="truncate">{lastMsg.text}</span>
-                                                )}
-                                            </>
+                                            lastMsg.deletedForEveryone ? (
+                                                <span className="text-base-content/45">
+                                                    Message deleted
+                                                </span>
+                                            ) : lastMsg.deletedForMe ? (
+                                                <span className="text-base-content/45">
+                                                    Message removed
+                                                </span>
+                                            ) : (
+                                                <>
+                                                    {isMine && (
+                                                        <span className="text-base-content/50">
+                                                            You:
+                                                        </span>
+                                                    )}
+                                                    {(lastMsg.image ||
+                                                        lastMsg.attachments?.some(
+                                                            (a) => a.resourceType === "image"
+                                                        )) &&
+                                                        !lastMsg.text && (
+                                                            <span className="inline-flex items-center gap-1">
+                                                                <ImageIcon className="size-3" />
+                                                                Photo
+                                                            </span>
+                                                        )}
+                                                    {lastMsg.attachments?.some(
+                                                        (a) => a.resourceType === "raw"
+                                                    ) &&
+                                                        !lastMsg.text && (
+                                                            <span className="truncate">
+                                                                {lastMsg.attachments[0].name}
+                                                            </span>
+                                                        )}
+                                                    {lastMsg.text && (
+                                                        <span className="truncate">
+                                                            {lastMsg.text}
+                                                        </span>
+                                                    )}
+                                                </>
+                                            )
                                         ) : (
                                             <span className="text-base-content/45">
                                                 Start a conversation
