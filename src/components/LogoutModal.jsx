@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Loader2, LogOut, X } from "lucide-react";
+import { Loader2, LogOut } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 
 const LogoutModal = () => {
@@ -48,16 +48,6 @@ const LogoutModal = () => {
                             </p>
                         </div>
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={closeLogoutModal}
-                        disabled={isLoggingOut}
-                        className="btn btn-ghost btn-xs btn-circle text-base-content/60"
-                        aria-label="Close popup"
-                    >
-                        <X className="size-4" />
-                    </button>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-1">
